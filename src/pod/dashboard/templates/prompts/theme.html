@@ -1,0 +1,81 @@
+{% extends "base.html" %}
+{% block title %}{{ theme.name or 'theme' }} · prompts{% endblock %}
+{% block content %}
+<nav class="text-sm text-zinc-400 mb-3">
+  <a href="/prompts" class="hover:text-white">← All themes</a>
+</nav>
+
+<header class="flex items-start justify-between mb-6 gap-6">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold truncate">{{ theme.name or 'unnamed' }}</h1>
+    {% if theme.description %}
+      <p class="text-sm text-zinc-400 mt-1">{{ theme.description }}</p>
+    {% endif %}
+    <div class="mt-2 flex gap-2 text-xs">
+      {% if theme.bucket == 'text_only' %}
+        <span class="badge bg-violet-900 text-violet-200">text-only</span>
+      {% else %}
+        <span class="badge bg-indigo-900 text-indigo-200">graphics+text</span>
+      {% endif %}
+    </div>
+  </div>
+  <div class="text-right shrink-0">
+    <div class="text-3xl font-semibold text-zinc-100">
+      {{ approved }}<span class="text-zinc-500">/{{ target }}</span>
+    </div>
+    <p class="text-xs text-zinc-400 mt-1">
+      {{ approved }} approved · {{ rejected }} rejected · {{ pending }} pending
+    </p>
+  </div>
+</header>
+
+{% if not groups %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No prompts yet. Run <code class="text-zinc-200 bg-zinc-800 px-2 py-1 rounded">pod gem run</code>
+  to generate them.
+</div>
+{% else %}
+<div class="space-y-8">
+  {% for g in groups %}
+    <section class="border border-zinc-800 rounded-lg overflow-hidden">
+      <header class="flex items-center gap-3 p-3 bg-zinc-900 border-b border-zinc-800">
+        {% if g.source and g.source.image_path %}
+          <img src="/thumb/{{ g.source.image_path }}"
+               class="w-14 h-14 object-cover rounded bg-zinc-800" alt="" />
+        {% else %}
+          <div class="w-14 h-14 rounded bg-zinc-800"></div>
+        {% endif %}
+        <div class="min-w-0 flex-1">
+          <p class="text-sm font-medium text-zinc-100 truncate">
+            {{ g.source.title if g.source else 'source #' + g.source_id[:8] }}
+          </p>
+          <p class="text-xs text-zinc-500">
+            {{ g.approved_in_source }}/{{ g.prompts|length }} approved
+          </p>
+        </div>
+        <form method="post" action="/prompts/theme/{{ theme.id }}/source/{{ g.source_id }}/approve-all">
+          <button type="submit"
+                  class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-xs">
+            Approve all
+          </button>
+        </form>
+        <form method="post" action="/prompts/{{ g.prompts[0].id }}/regen-source"
+              onsubmit="return confirm('Drop all 4 prompts from this source? Next `pod gem run` will refill.');">
+          <button type="submit"
+                  class="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-300">
+            Regenerate
+          </button>
+        </form>
+      </header>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 p-3">
+        {% for p in g.prompts %}
+          {% with prompt=p %}
+            {% include "prompts/_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

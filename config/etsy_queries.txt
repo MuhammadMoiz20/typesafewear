@@ -1,0 +1,44 @@
+# Etsy search queries for the dev/tech niche.
+# One query per line. Lines starting with '#' are comments.
+# Edit this file freely — `pod scrape etsy` reads it on every run.
+
+# --- General developer ---
+developer t shirt
+programmer shirt
+software engineer shirt
+coder shirt
+coding shirt
+
+# --- Languages / tools ---
+python programmer shirt
+javascript shirt
+rust programmer shirt
+sql shirt
+git shirt
+docker shirt
+kubernetes shirt
+linux shirt
+vim shirt
+emacs shirt
+bash shirt
+
+# --- Roles / niches ---
+sysadmin shirt
+devops shirt
+data scientist shirt
+machine learning shirt
+cybersecurity shirt
+hacker shirt
+network engineer shirt
+
+# --- Humor / culture ---
+stack overflow shirt
+hello world shirt
+it works on my machine shirt
+404 not found shirt
+sudo shirt
+no place like 127.0.0.1
+binary shirt
+debugging shirt
+nerdy programmer shirt
+tech humor shirt

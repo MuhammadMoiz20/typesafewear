@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Clusters · pod-pipeline{% endblock %}
+{% block content %}
+<header class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold">Themes</h1>
+    <p class="text-sm text-zinc-400">
+      {{ reviewed }} of {{ total }} reviewed
+    </p>
+  </div>
+  <div class="flex items-center gap-2 text-sm">
+    <a href="/clusters"
+       class="px-3 py-1 rounded {% if not filter %}bg-zinc-700 text-white{% else %}bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white{% endif %}">
+      All
+    </a>
+    <a href="/clusters?filter=no"
+       class="px-3 py-1 rounded {% if filter == 'no' %}bg-amber-700 text-white{% else %}bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white{% endif %}">
+      Unreviewed
+    </a>
+    <a href="/clusters?filter=yes"
+       class="px-3 py-1 rounded {% if filter == 'yes' %}bg-emerald-700 text-white{% else %}bg-zinc-900 border border-zinc-800 text-zinc-300 hover:text-white{% endif %}">
+      Reviewed
+    </a>
+  </div>
+</header>
+
+{% if not grid %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No themes yet. Run <code class="text-zinc-200 bg-zinc-800 px-2 py-1 rounded">pod cluster run</code>.
+</div>
+{% else %}
+<div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+  {% for entry in grid %}
+    {% with theme=entry.theme, members=entry.members, rep_ids=entry.rep_ids, member_count=entry.member_count %}
+      {% include "clusters/_card.html" %}
+    {% endwith %}
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

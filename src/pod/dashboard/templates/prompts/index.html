@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Prompts · pod-pipeline{% endblock %}
+{% block content %}
+<header class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold">Prompts</h1>
+    <p class="text-sm text-zinc-400">
+      {{ total_approved }} of {{ total_prompts }} prompts approved
+      · target {{ target_per_theme }} per theme
+    </p>
+  </div>
+</header>
+
+{% if not themes %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No prompts yet. Approve themes on
+  <a href="/clusters" class="text-zinc-200 underline">/clusters</a>, then run
+  <code class="text-zinc-200 bg-zinc-800 px-2 py-1 rounded">pod gem run</code>.
+</div>
+{% else %}
+<div class="space-y-2">
+  {% for t in themes %}
+    {% set pct = (t.approved / t.target * 100) if t.target > 0 else 0 %}
+    {% if pct > 100 %}{% set pct = 100 %}{% endif %}
+    <a href="/prompts/{{ t.id }}"
+       class="block border border-zinc-800 rounded-lg bg-zinc-900 hover:bg-zinc-800/60 transition">
+      <div class="flex items-center gap-4 p-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-zinc-100 truncate">{{ t.name }}</span>
+            <span class="text-[10px] text-zinc-500">#{{ t.cluster_label }}</span>
+            {% if t.bucket == 'text_only' %}
+              <span class="badge bg-violet-900 text-violet-200">text-only</span>
+            {% else %}
+              <span class="badge bg-indigo-900 text-indigo-200">graphics+text</span>
+            {% endif %}
+            {% if not t.theme_reviewed %}
+              <span class="badge bg-amber-900 text-amber-200">theme not approved</span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-zinc-400 mt-1">
+            {{ t.approved }} approved · {{ t.rejected }} rejected · {{ t.pending }} pending
+            · {{ t.total }} total
+          </p>
+          <div class="mt-2 h-1.5 bg-zinc-800 rounded overflow-hidden">
+            <div class="h-full bg-emerald-600" style="width: {{ pct }}%"></div>
+          </div>
+        </div>
+        <div class="shrink-0 text-right">
+          <div class="text-lg font-semibold text-zinc-100">
+            {{ t.approved }}<span class="text-zinc-500">/{{ t.target }}</span>
+          </div>
+          {% if t.total == 0 %}
+            <span class="text-[10px] text-zinc-500">no prompts yet</span>
+          {% elif t.approved >= t.target %}
+            <span class="text-[10px] text-emerald-400">target reached</span>
+          {% endif %}
+        </div>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

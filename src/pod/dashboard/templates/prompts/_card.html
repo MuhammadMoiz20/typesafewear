@@ -1,0 +1,76 @@
+{% set v = prompt.variation %}
+{% set badge_class =
+   'bg-emerald-900 text-emerald-200' if v == 'proven_performer'
+   else ('bg-sky-900 text-sky-200' if v == 'style_shift'
+   else ('bg-rose-900 text-rose-200' if v == 'mood_pivot'
+   else 'bg-amber-900 text-amber-200')) %}
+{% set border_class =
+   'border-emerald-700' if prompt.status == 'approved'
+   else ('border-rose-800' if prompt.status == 'rejected'
+   else 'border-zinc-800') %}
+
+<article id="prompt-{{ prompt.id }}"
+         class="border-2 {{ border_class }} rounded-lg bg-zinc-950 p-3 flex flex-col gap-2"
+         x-data="{ expanded: false, editing: false }">
+  <header class="flex items-center gap-2 flex-wrap">
+    <span class="badge {{ badge_class }}">{{ v.replace('_', ' ') }}</span>
+    {% if prompt.status == 'approved' %}
+      <span class="badge bg-emerald-700 text-white">approved</span>
+    {% elif prompt.status == 'rejected' %}
+      <span class="badge bg-rose-800 text-white">rejected</span>
+    {% endif %}
+    <span class="text-[10px] text-zinc-500 ml-auto">{{ prompt.gem_account }}</span>
+  </header>
+
+  <div x-show="!editing">
+    <p class="text-sm text-zinc-200 leading-snug"
+       :class="expanded ? '' : 'line-clamp-4'">{{ prompt.prompt_text }}</p>
+    <button type="button" @click="expanded = !expanded"
+            class="text-[11px] text-zinc-500 hover:text-zinc-200 mt-1"
+            x-text="expanded ? 'collapse' : 'expand'"></button>
+  </div>
+
+  <form x-show="editing" x-cloak
+        hx-post="/prompts/{{ prompt.id }}/edit"
+        hx-target="#prompt-{{ prompt.id }}"
+        hx-swap="outerHTML"
+        @htmx:after-request="editing = false"
+        class="space-y-2">
+    <textarea name="prompt_text" rows="8"
+              class="w-full rounded bg-zinc-900 border border-zinc-700 px-2 py-1 text-sm font-mono">{{ prompt.prompt_text }}</textarea>
+    <div class="flex gap-2">
+      <button type="submit" class="px-2 py-1 rounded bg-emerald-700 text-xs">Save</button>
+      <button type="button" @click="editing = false"
+              class="px-2 py-1 rounded bg-zinc-700 text-xs">Cancel</button>
+    </div>
+  </form>
+
+  <footer class="flex items-center gap-2 mt-auto pt-2 border-t border-zinc-800">
+    {% if prompt.status != 'approved' %}
+      <button hx-post="/prompts/{{ prompt.id }}/approve"
+              hx-target="#prompt-{{ prompt.id }}" hx-swap="outerHTML"
+              class="px-2 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-xs">
+        Approve
+      </button>
+    {% endif %}
+    {% if prompt.status != 'rejected' %}
+      <button hx-post="/prompts/{{ prompt.id }}/reject"
+              hx-target="#prompt-{{ prompt.id }}" hx-swap="outerHTML"
+              class="px-2 py-1 rounded bg-rose-800 hover:bg-rose-700 text-xs">
+        Reject
+      </button>
+    {% endif %}
+    {% if prompt.status != 'pending_review' %}
+      <button hx-post="/prompts/{{ prompt.id }}/pending"
+              hx-target="#prompt-{{ prompt.id }}" hx-swap="outerHTML"
+              class="px-2 py-1 rounded bg-zinc-700 hover:bg-zinc-600 text-xs">
+        Reset
+      </button>
+    {% endif %}
+    <button type="button" @click="editing = true"
+            x-show="!editing"
+            class="px-2 py-1 rounded bg-zinc-800 hover:bg-zinc-700 text-xs ml-auto">
+      Edit
+    </button>
+  </footer>
+</article>

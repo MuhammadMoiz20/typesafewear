@@ -1,0 +1,85 @@
+[project]
+name = "pod-pipeline"
+version = "0.1.0"
+description = "POD design automation pipeline: scrape, cluster, prompt, generate, review, upload."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    # Core
+    "pydantic>=2.7",
+    "pydantic-settings>=2.3",
+    "typer>=0.12",
+    "structlog>=24.1",
+    "httpx>=0.27",
+    # Database
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "uuid7>=0.1.0",
+    # Web
+    "fastapi>=0.111",
+    "uvicorn[standard]>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
+    # Image / ML — declared now so later phases don't churn pyproject; safe to install at scaffold time
+    "pillow>=10.3",
+    "imagehash>=4.3",
+    "numpy>=1.26",
+    # Scraping
+    "apify-client>=1.7",
+    # AI
+    "claude-agent-sdk>=0.1.0",
+    # Google
+    "google-api-python-client>=2.130",
+    "google-auth>=2.29",
+    "google-auth-oauthlib>=1.2",
+]
+
+[project.scripts]
+pod = "cli.main:app"
+
+[dependency-groups]
+dev = [
+    "pytest>=8.2",
+    "pytest-asyncio>=0.23",
+    "mypy>=1.10",
+    "ruff>=0.5",
+    "types-requests",
+]
+
+# Heavy ML deps are isolated as optional extras so Phase 1 install stays fast.
+# Install with: `uv sync --extra ml`
+[project.optional-dependencies]
+ml = [
+    "torch>=2.3",
+    "open-clip-torch>=2.24",
+    "scikit-learn>=1.5",
+    "hdbscan>=0.8",
+]
+browser = [
+    "rebrowser-playwright>=1.45",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pod", "src/cli"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+mypy_path = "src"
+explicit_package_bases = true
+
+[[tool.mypy.overrides]]
+module = ["apify_client.*", "imagehash.*", "google.*", "googleapiclient.*", "claude_agent_sdk.*", "uuid_extensions.*", "hdbscan.*", "open_clip.*", "sklearn.*", "rebrowser_playwright.*"]
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
