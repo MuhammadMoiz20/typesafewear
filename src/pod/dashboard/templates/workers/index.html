@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Workers · pod-pipeline{% endblock %}
+{% block content %}
+<header class="mb-4">
+  <h1 class="text-2xl font-semibold">Workers</h1>
+  <p class="text-sm text-zinc-400">
+    Polls every 5s. Rows turn red after {{ stale_seconds }}s without a heartbeat.
+  </p>
+</header>
+
+<div class="overflow-x-auto border border-zinc-800 rounded-lg">
+  <table class="min-w-full text-sm">
+    <thead class="bg-zinc-900 text-zinc-400 text-xs uppercase">
+      <tr>
+        <th class="text-left px-3 py-2">worker_id</th>
+        <th class="text-left px-3 py-2">status</th>
+        <th class="text-left px-3 py-2">current_job_id</th>
+        <th class="text-left px-3 py-2">last seen</th>
+      </tr>
+    </thead>
+    <tbody hx-get="/workers/rows" hx-trigger="every 5s" hx-swap="innerHTML"
+           class="divide-y divide-zinc-800">
+      {% include "workers/_rows.html" %}
+    </tbody>
+  </table>
+</div>
+
+{% if not workers %}
+<div class="mt-6 border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No worker heartbeats yet. Run <code class="text-zinc-200 bg-zinc-800 px-2 py-1 rounded">pod workers run</code>.
+</div>
+{% endif %}
+{% endblock %}

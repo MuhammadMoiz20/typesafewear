@@ -11,7 +11,9 @@ from fastapi.staticfiles import StaticFiles
 from pod.config import settings
 from pod.dashboard.routes import clusters as clusters_routes
 from pod.dashboard.routes import designs as designs_routes
+from pod.dashboard.routes import jobs as jobs_routes
 from pod.dashboard.routes import prompts as prompts_routes
+from pod.dashboard.routes import workers as workers_routes
 from pod.dashboard.templating import templates  # noqa: F401 — re-export for tests
 from pod.logging import configure_logging
 from pod.scraping.thumbnails import ensure_thumbnail
@@ -46,6 +48,8 @@ def create_app() -> FastAPI:
     app.include_router(clusters_routes.router)
     app.include_router(prompts_routes.router)
     app.include_router(designs_routes.router)
+    app.include_router(jobs_routes.router)
+    app.include_router(workers_routes.router)
 
     @app.get("/")
     def root() -> dict[str, str]:

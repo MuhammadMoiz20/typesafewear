@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Jobs · pod-pipeline{% endblock %}
+
+{% macro status_badge(s) -%}
+  {%- set cls = {
+    'pending': 'bg-zinc-700 text-zinc-200',
+    'in_progress': 'bg-sky-900 text-sky-200',
+    'done': 'bg-emerald-900 text-emerald-200',
+    'failed': 'bg-rose-900 text-rose-200',
+    'needs_retry': 'bg-amber-900 text-amber-200',
+    'skipped': 'bg-zinc-800 text-zinc-400',
+  }.get(s, 'bg-zinc-800 text-zinc-300') -%}
+  <span class="badge {{ cls }}">{{ s }}</span>
+{%- endmacro %}
+
+{% block content %}
+<header class="mb-4">
+  <h1 class="text-2xl font-semibold">Jobs</h1>
+  <p class="text-sm text-zinc-400">Showing {{ showing }} (cap {{ hard_cap }}), newest first.</p>
+</header>
+
+<div class="grid grid-cols-2 sm:grid-cols-6 gap-2 mb-6">
+  {% for s in all_statuses %}
+    <a href="/jobs?status={{ s }}"
+       class="border border-zinc-800 rounded-lg p-3 bg-zinc-900 hover:bg-zinc-800/60">
+      <div class="text-xs text-zinc-400">{{ s }}</div>
+      <div class="text-xl font-semibold text-zinc-100">{{ counts.get(s, 0) }}</div>
+    </a>
+  {% endfor %}
+</div>
+
+<form method="get" action="/jobs"
+      class="grid grid-cols-1 md:grid-cols-5 gap-3 mb-6 border border-zinc-800 rounded-lg p-4 bg-zinc-900/40">
+  <div>
+    <label class="block text-xs text-zinc-400 mb-1">status (multi)</label>
+    <select name="status" multiple size="6"
+            class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm">
+      {% for s in all_statuses %}
+        <option value="{{ s }}" {% if s in filters.selected_statuses %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <p class="text-[10px] text-zinc-500 mt-1">Cmd/Ctrl-click for multi.</p>
+  </div>
+  <div>
+    <label class="block text-xs text-zinc-400 mb-1">job_type</label>
+    <input name="job_type" value="{{ filters.job_type }}" placeholder="generate_nano_banana"
+           class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm" />
+  </div>
+  <div>
+    <label class="block text-xs text-zinc-400 mb-1">account</label>
+    <input name="account" value="{{ filters.account }}"
+           class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm" />
+  </div>
+  <div>
+    <label class="block text-xs text-zinc-400 mb-1">search (key / error)</label>
+    <input name="q" value="{{ filters.q }}"
+           class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm" />
+  </div>
+  <div class="flex flex-col">
+    <label class="block text-xs text-zinc-400 mb-1">limit</label>
+    <input name="limit" type="number" min="1" max="{{ hard_cap }}" value="{{ filters.limit }}"
+           class="w-full bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-sm" />
+    <button type="submit"
+            class="mt-auto bg-sky-700 hover:bg-sky-600 text-white text-sm px-3 py-1.5 rounded">
+      Filter
+    </button>
+  </div>
+</form>
+
+{% set form_post = filters.status %}{# placeholder so multi-select submits as csv-friendly query #}
+
+{% if not rows %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No jobs match the current filters.
+</div>
+{% else %}
+<div class="overflow-x-auto border border-zinc-800 rounded-lg">
+  <table class="min-w-full text-sm">
+    <thead class="bg-zinc-900 text-zinc-400 text-xs uppercase">
+      <tr>
+        <th class="text-left px-3 py-2">created</th>
+        <th class="text-left px-3 py-2">job_type</th>
+        <th class="text-left px-3 py-2">status</th>
+        <th class="text-left px-3 py-2">account</th>
+        <th class="text-left px-3 py-2">attempts</th>
+        <th class="text-left px-3 py-2">idempotency_key</th>
+        <th class="text-left px-3 py-2">last_error</th>
+      </tr>
+    </thead>
+    <tbody class="divide-y divide-zinc-800">
+      {% for r in rows %}
+        <tr class="hover:bg-zinc-900/50">
+          <td class="px-3 py-2 text-zinc-400 text-xs whitespace-nowrap"
+              x-data
+              :title="'{{ r.created_at }}'">
+            {{ r.created_at[:19] if r.created_at else '—' }}
+          </td>
+          <td class="px-3 py-2">
+            <span class="badge bg-zinc-800 text-zinc-200">{{ r.job_type }}</span>
+          </td>
+          <td class="px-3 py-2">{{ status_badge(r.status) }}</td>
+          <td class="px-3 py-2 text-zinc-300 text-xs">{{ r.assigned_account or '—' }}</td>
+          <td class="px-3 py-2 text-zinc-300 text-xs">{{ r.attempts }}/{{ r.max_attempts }}</td>
+          <td class="px-3 py-2 font-mono text-[11px] text-zinc-300 max-w-[24rem] truncate"
+              x-data="{copied: false}"
+              @click="navigator.clipboard.writeText('{{ r.idempotency_key }}'); copied = true; setTimeout(() => copied = false, 1200)"
+              :title="copied ? 'copied!' : '{{ r.idempotency_key }}'">
+            {{ r.idempotency_key }}
+          </td>
+          <td class="px-3 py-2 text-rose-300 text-xs max-w-[20rem]">
+            {% if r.last_error %}
+              <span x-data="{open: false}"
+                    @mouseenter="open = true"
+                    @mouseleave="open = false"
+                    class="relative cursor-help">
+                <span class="block truncate">{{ r.last_error[:80] }}{% if r.last_error|length > 80 %}…{% endif %}</span>
+                <div x-show="open" x-cloak
+                     class="absolute z-10 top-full left-0 mt-1 w-96 max-h-64 overflow-auto
+                            bg-zinc-950 border border-zinc-700 rounded p-2 text-zinc-200
+                            whitespace-pre-wrap text-[11px] shadow-xl">
+                  {{ r.last_error }}
+                </div>
+              </span>
+            {% else %}
+              —
+            {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+{% endblock %}
