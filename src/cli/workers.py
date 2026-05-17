@@ -4,31 +4,43 @@ from __future__ import annotations
 
 import typer
 
-from pod.config import settings
-from pod.workers.runner import run_pool
+from pod.workers.classifier_worker import run_classifier_worker
+from pod.workers.drive_worker import run_drive_worker
+from pod.workers.runner import build_specs_from_settings, run_pool
 
 app = typer.Typer(help="Run worker processes.", no_args_is_help=True)
 
 
 @app.command("run")
-def cmd_run(
-    accounts: str = typer.Option(
-        None,
-        "--accounts",
-        help="Comma-separated account names. Defaults to GEMINI_ACCOUNTS from .env.",
-    ),
-) -> None:
-    """Spawn one Gem worker process per account and wait for them.
+def cmd_run() -> None:
+    """Spawn one worker process per configured account across all kinds.
 
-    Each worker drives its own persistent browser profile under
-    data/browser_profiles/{account}/. Ctrl-C propagates cleanly.
+    Accounts come from settings: GEMINI_ACCOUNTS, NANO_BANANA_ACCOUNTS,
+    CHATGPT_ACCOUNTS. Each worker drives its own persistent browser profile
+    under data/browser_profiles/{account}/. Ctrl-C propagates cleanly.
     """
-    if accounts:
-        account_list = [a.strip() for a in accounts.split(",") if a.strip()]
-    else:
-        account_list = list(settings.gemini_accounts)
-    if not account_list:
-        raise typer.BadParameter("no accounts configured")
-    typer.echo(f"spawning {len(account_list)} workers: {account_list}")
-    code = run_pool(account_list)
+    specs = build_specs_from_settings()
+    if not specs:
+        raise typer.BadParameter("no worker accounts configured")
+    typer.echo(
+        f"spawning {len(specs)} workers: "
+        + ", ".join(f"{s.kind}:{s.account}" for s in specs)
+    )
+    code = run_pool(specs)
     raise typer.Exit(code=code)
+
+
+@app.command("classifier")
+def cmd_classifier() -> None:
+    """Run the quality classifier worker in the foreground (single process).
+
+    No browser, no per-account setup — one classifier is enough for
+    solo-operator volume. Ctrl-C exits cleanly.
+    """
+    run_classifier_worker()
+
+
+@app.command("drive")
+def cmd_drive() -> None:
+    """Run the Drive-upload worker in the foreground (single process)."""
+    run_drive_worker()

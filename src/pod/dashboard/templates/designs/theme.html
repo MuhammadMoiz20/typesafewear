@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% block title %}{{ theme.name or 'theme' }} · designs{% endblock %}
+{% block content %}
+<nav class="text-sm text-zinc-400 mb-3">
+  <a href="/designs" class="hover:text-white">← All themes</a>
+</nav>
+
+<header class="flex items-start justify-between mb-6 gap-6">
+  <div class="min-w-0">
+    <h1 class="text-2xl font-semibold truncate">{{ theme.name or 'unnamed' }}</h1>
+    {% if theme.description %}
+      <p class="text-sm text-zinc-400 mt-1">{{ theme.description }}</p>
+    {% endif %}
+  </div>
+  <div class="text-right shrink-0">
+    <div class="text-3xl font-semibold text-zinc-100">{{ total }}</div>
+    <p class="text-xs text-zinc-400 mt-1">
+      {{ approved }} approved · {{ rejected }} rejected · {{ pending }} pending
+    </p>
+  </div>
+</header>
+
+{% if not groups %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No designs for this theme yet.
+</div>
+{% else %}
+
+<div x-data="{ minQuality: 0.0, model: 'all', status: 'all' }"
+     class="space-y-6">
+  <div class="border border-zinc-800 rounded-lg bg-zinc-900 p-3 flex flex-wrap items-center gap-4">
+    <label class="text-xs text-zinc-400 flex items-center gap-2">
+      min quality
+      <input type="range" min="0" max="1" step="0.05" x-model.number="minQuality" class="w-32" />
+      <span class="text-zinc-200 w-8 tabular-nums" x-text="minQuality.toFixed(2)"></span>
+    </label>
+    <label class="text-xs text-zinc-400 flex items-center gap-2">
+      model
+      <select x-model="model" class="bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-zinc-200">
+        <option value="all">all</option>
+        <option value="nano_banana">nano_banana</option>
+        <option value="chatgpt_image_2">chatgpt_image_2</option>
+      </select>
+    </label>
+    <label class="text-xs text-zinc-400 flex items-center gap-2">
+      status
+      <select x-model="status" class="bg-zinc-950 border border-zinc-700 rounded px-2 py-1 text-zinc-200">
+        <option value="all">all</option>
+        <option value="pending_review">pending</option>
+        <option value="approved">approved</option>
+        <option value="rejected">rejected</option>
+      </select>
+    </label>
+  </div>
+
+  {% for g in groups %}
+    {% set p = g.prompt %}
+    <section class="border border-zinc-800 rounded-lg overflow-hidden">
+      <header class="p-3 bg-zinc-900 border-b border-zinc-800"
+              x-data="{ expanded: false }">
+        <div class="flex items-center justify-between gap-3">
+          <p class="text-xs text-zinc-500">
+            prompt · {{ p.variation.replace('_', ' ') }}
+            · {{ g.approved_in_prompt }}/{{ g.designs|length }} approved
+          </p>
+          <button type="button" @click="expanded = !expanded"
+                  class="text-[11px] text-zinc-500 hover:text-zinc-200"
+                  x-text="expanded ? 'collapse' : 'show full prompt'"></button>
+        </div>
+        <p class="text-sm text-zinc-300 mt-1"
+           :class="expanded ? '' : 'line-clamp-2'">{{ p.prompt_text }}</p>
+      </header>
+      <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3 p-3">
+        {% for d in g.designs %}
+          {% with design=d %}
+            {% include "designs/_card.html" %}
+          {% endwith %}
+        {% endfor %}
+      </div>
+    </section>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

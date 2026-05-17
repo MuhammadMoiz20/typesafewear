@@ -45,11 +45,11 @@ operator confirmation before starting the next.
 - [x] **Phase 5** — Gemini Gem worker (single account). Parser tested against real sample. Browser flow written but unverified — selectors will need refinement on first live run.
 - [x] **Phase 6** — `/prompts` review UI: theme index with X/10 progress, theme detail grouped by source (3 sources × 4 variations), approve/reject/edit (inline textarea, HTMX) / regenerate-source / bulk approve-all-in-source.
 - [x] **Phase 7** — Job queue orchestrator on the `jobs` table (atomic claim via BEGIN EXCLUSIVE, heartbeats, reap-stale), multi-process worker runner (`mp.Process`, `spawn`, signal propagation), Agent SDK supervisor with budget (≤5/hr/worker) + heuristic fallback, CLI: `pod queue {status,enqueue-gem,reap}` + `pod workers run`.
-- [ ] **Phase 8** — Nano Banana + ChatGPT generation workers.
-- [ ] **Phase 9** — Quality classifier + `/designs` UI.
-- [ ] **Phase 10** — Drive upload on approve.
-- [ ] **Phase 11** — `/workers` + `/jobs` dashboards + ntfy alerts.
-- [ ] **Phase 12** — Deploy to Mac Studio + 5-theme dry run.
+- [x] **Phase 8** — Nano Banana (gemini.google.com) + ChatGPT Image 2 (chatgpt.com) generation workers. Generic `run_generation_worker` parametrized by session factory; `enqueue_generate(model=None)`; runner spawns pools per `NANO_BANANA_ACCOUNTS` and `CHATGPT_ACCOUNTS`. **Operator demo deferred per direct override; selectors unverified against live UIs.**
+- [x] **Phase 9** — Quality classifier (Agent SDK, single-image streaming, never-raises contract). `classify_quality` worker auto-enqueued on Design insert. `/designs` review UI grouped by prompt, color-graded quality badges, Alpine client-side filters; approve/reject/pending/regenerate endpoints; approve auto-enqueues `drive_upload`.
+- [x] **Phase 10** — `DriveClient` with folder cache + replace-on-upload. `drive_upload` worker with HttpError classification (5xx retry, 401/403 terminal+notify, 4xx terminal). Theme-complete ntfy fires when last `pending`/`in_progress` job for the theme drains.
+- [x] **Phase 11** — `/jobs` view with status/type/account/q filters + status stats strip. `/workers` view with HTMX 5s polling, >5min stale flagging. `pod monitor run` alerts loop (stale workers w/ 1h suppression, terminal failures w/ once-per-job).
+- [x] **Phase 12** — Deploy docs (`docs/deploy-mac-studio.md`), launchd plists (`ops/launchd/com.podpipeline.{workers,dashboard,monitor}.plist`), dry-run runbook (`docs/dry-run-5-themes.md`). **Actual Mac Studio install + dry run pending operator.**
 
 ## Architectural rules to follow when writing code
 

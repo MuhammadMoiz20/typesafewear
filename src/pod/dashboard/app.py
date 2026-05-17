@@ -10,7 +10,10 @@ from fastapi.staticfiles import StaticFiles
 
 from pod.config import settings
 from pod.dashboard.routes import clusters as clusters_routes
+from pod.dashboard.routes import designs as designs_routes
+from pod.dashboard.routes import jobs as jobs_routes
 from pod.dashboard.routes import prompts as prompts_routes
+from pod.dashboard.routes import workers as workers_routes
 from pod.dashboard.templating import templates  # noqa: F401 — re-export for tests
 from pod.logging import configure_logging
 from pod.scraping.thumbnails import ensure_thumbnail
@@ -29,7 +32,9 @@ def create_app() -> FastAPI:
     def thumb(rel_path: str) -> FileResponse:
         """Serve (and lazily generate) a 256px thumbnail for a stored image."""
         # Defense in depth: only allow paths inside images/.
-        if ".." in rel_path or not rel_path.startswith("images/"):
+        # Allow both scraped sources ("images/...") and generated designs
+        # ("designs/...") through the same thumbnail pipeline.
+        if ".." in rel_path or not rel_path.startswith(("images/", "designs/")):
             raise HTTPException(status_code=400, detail="invalid path")
         abs_thumb = ensure_thumbnail(rel_path)
         if abs_thumb is None:
@@ -42,6 +47,9 @@ def create_app() -> FastAPI:
 
     app.include_router(clusters_routes.router)
     app.include_router(prompts_routes.router)
+    app.include_router(designs_routes.router)
+    app.include_router(jobs_routes.router)
+    app.include_router(workers_routes.router)
 
     @app.get("/")
     def root() -> dict[str, str]:

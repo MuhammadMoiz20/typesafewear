@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Designs · pod-pipeline{% endblock %}
+{% block content %}
+<header class="flex items-center justify-between mb-6">
+  <div>
+    <h1 class="text-2xl font-semibold">Designs</h1>
+    <p class="text-sm text-zinc-400">
+      {{ total_approved }} approved · {{ total_pending }} pending · {{ total_designs }} total
+    </p>
+  </div>
+</header>
+
+{% if not themes %}
+<div class="border border-zinc-800 rounded-lg p-12 text-center text-zinc-400">
+  No generated designs yet. Approve prompts on
+  <a href="/prompts" class="text-zinc-200 underline">/prompts</a>, then run
+  <code class="text-zinc-200 bg-zinc-800 px-2 py-1 rounded">pod queue enqueue-generate</code>.
+</div>
+{% else %}
+<div class="space-y-2">
+  {% for t in themes %}
+    <a href="/designs/{{ t.id }}"
+       class="block border border-zinc-800 rounded-lg bg-zinc-900 hover:bg-zinc-800/60 transition">
+      <div class="flex items-center gap-4 p-4">
+        <div class="min-w-0 flex-1">
+          <div class="flex items-center gap-2">
+            <span class="font-semibold text-zinc-100 truncate">{{ t.name }}</span>
+            <span class="text-[10px] text-zinc-500">#{{ t.cluster_label }}</span>
+            {% if t.pending > 0 %}
+              <span class="badge bg-amber-900 text-amber-200">{{ t.pending }} pending review</span>
+            {% endif %}
+          </div>
+          <p class="text-xs text-zinc-400 mt-1">
+            {{ t.approved }} approved · {{ t.rejected }} rejected · {{ t.pending }} pending
+            · {{ t.total }} total
+          </p>
+        </div>
+        <div class="shrink-0 text-right">
+          {% if t.avg_quality is not none %}
+            {% set q = t.avg_quality %}
+            {% set qcolor = 'text-rose-300' if q < 0.4 else ('text-amber-300' if q < 0.7 else 'text-emerald-300') %}
+            <div class="text-lg font-semibold {{ qcolor }}">
+              {{ '%.2f' | format(q) }}
+            </div>
+            <div class="text-[10px] text-zinc-500">
+              avg quality
+              {% if t.min_quality is not none and t.max_quality is not none %}
+                ({{ '%.2f' | format(t.min_quality) }}–{{ '%.2f' | format(t.max_quality) }})
+              {% endif %}
+            </div>
+          {% else %}
+            <div class="text-[10px] text-zinc-500">unscored</div>
+          {% endif %}
+        </div>
+      </div>
+    </a>
+  {% endfor %}
+</div>
+{% endif %}
+{% endblock %}

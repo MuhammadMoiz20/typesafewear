@@ -20,6 +20,7 @@ from pod.notify.ntfy import notify
 
 from cli.cluster import app as cluster_app
 from cli.gem import app as gem_app
+from cli.monitor import app as monitor_app
 from cli.queue import app as queue_app
 from cli.scrape import app as scrape_app
 from cli.workers import app as workers_app
@@ -32,6 +33,7 @@ app.add_typer(cluster_app, name="cluster")
 app.add_typer(gem_app, name="gem")
 app.add_typer(queue_app, name="queue")
 app.add_typer(workers_app, name="workers")
+app.add_typer(monitor_app, name="monitor")
 
 
 def _alembic(*args: str) -> int:

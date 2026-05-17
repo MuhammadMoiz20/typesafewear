@@ -1,0 +1,22 @@
+{% for w in workers %}
+  <tr class="{% if w.stale %}bg-rose-950/40{% else %}hover:bg-zinc-900/50{% endif %}">
+    <td class="px-3 py-2 font-mono text-xs text-zinc-200">{{ w.worker_id }}</td>
+    <td class="px-3 py-2">
+      <span class="badge {% if w.stale %}bg-rose-900 text-rose-200{% else %}bg-zinc-800 text-zinc-200{% endif %}">
+        {{ w.status }}{% if w.stale %} · stale{% endif %}
+      </span>
+    </td>
+    <td class="px-3 py-2 font-mono text-[11px]">
+      {% if w.current_job_id %}
+        <a href="/jobs?q={{ w.current_job_id }}" class="text-sky-300 hover:underline">
+          {{ w.current_job_id }}
+        </a>
+      {% else %}
+        <span class="text-zinc-500">—</span>
+      {% endif %}
+    </td>
+    <td class="px-3 py-2 text-xs {% if w.stale %}text-rose-300{% else %}text-zinc-400{% endif %}">
+      {{ w.age_label }} ago
+    </td>
+  </tr>
+{% endfor %}
