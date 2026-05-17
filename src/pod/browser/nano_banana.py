@@ -18,6 +18,7 @@ flagged with WHY comments below.
 
 from __future__ import annotations
 
+import re
 import time
 from pathlib import Path
 from types import TracebackType
@@ -172,11 +173,12 @@ class NanoBananaSession:
                   chars=len(prompt_text))
 
         # WHY: the generated image renders inside the chat thread as an <img>
-        # with an alt attribute describing the prompt or "Generated image".
-        # We match any img whose alt contains "generated" (case-insensitive)
-        # and take the LAST one — the newest response. If Gemini changes the
-        # alt text this will need refinement; that's expected.
-        image = page.locator("img[alt*='enerated']").last
+        # whose accessible name (derived from alt) describes the prompt or
+        # contains "Generated image". We use the role-based API with a
+        # case-insensitive regex on the name and take the LAST match — the
+        # newest response. If Gemini changes the alt text this will need
+        # refinement; that's expected.
+        image = page.get_by_role("img", name=re.compile("enerated", re.I)).last
         image.wait_for(state="visible", timeout=IMAGE_GEN_TIMEOUT_S * 1000)
 
         # Brief settle pause — the <img> can appear before the bitmap finishes
