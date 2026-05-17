@@ -14,7 +14,13 @@ from sqlalchemy import func, select
 from pod.db.engine import session_scope
 from pod.db.models import Design, Prompt, ScrapedProduct, Theme, ThemeAssignment
 from pod.logging import get_logger
-from pod.queue.job import JobType, key_classify, key_gem_extract, key_generate
+from pod.queue.job import (
+    JobType,
+    key_classify,
+    key_drive_upload,
+    key_gem_extract,
+    key_generate,
+)
 from pod.queue.orchestrator import enqueue
 
 _log = get_logger(__name__)
@@ -150,6 +156,15 @@ def enqueue_classify(design_id: str) -> bool:
     job was created, False if already queued (idempotent via key)."""
     payload = json.dumps({"design_id": design_id})
     new_id = enqueue("classify_quality", payload, key_classify(design_id))
+    return new_id is not None
+
+
+def enqueue_drive_upload(design_id: str) -> bool:
+    """Enqueue a drive_upload job for a single approved design. Returns True
+    when a new job was created, False if already queued. Worker lives in
+    Phase 10 — this just lands a row on the queue."""
+    payload = json.dumps({"design_id": design_id})
+    new_id = enqueue("drive_upload", payload, key_drive_upload(design_id))
     return new_id is not None
 
 
