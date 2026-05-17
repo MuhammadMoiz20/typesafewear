@@ -56,6 +56,9 @@ class Settings(BaseSettings):
     chatgpt_accounts: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: ["chatgpt_1"]
     )
+    nano_banana_accounts: Annotated[list[str], NoDecode] = Field(
+        default_factory=lambda: ["nano_banana_1"]
+    )
 
     # Paths
     data_dir: Path = Path("./data")
@@ -65,7 +68,9 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     log_dir: Path = Path("./data/logs")
 
-    @field_validator("gemini_accounts", "chatgpt_accounts", mode="before")
+    @field_validator(
+        "gemini_accounts", "chatgpt_accounts", "nano_banana_accounts", mode="before"
+    )
     @classmethod
     def _split_csv(cls, v: object) -> object:
         if isinstance(v, str):
