@@ -130,6 +130,27 @@ def test_process_job_happy_path(session_factory, tmp_path) -> None:  # type: ign
         assert d.status == "pending_review"
 
 
+def test_process_job_enqueues_classify(session_factory, tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Successful generation must enqueue a classify_quality job so the
+    downstream classifier picks the new Design up automatically."""
+    from pod.db.models import Job
+
+    pid = _mk_prompt(session_factory)
+    sess = _FakeSession(tmp_path)
+
+    design_id = gw._process_job(
+        sess,
+        worker_id="w",
+        account="acct",
+        model="nano_banana",
+        payload={"prompt_id": pid, "model": "nano_banana"},
+    )
+    with session_factory() as s:
+        jobs = s.query(Job).filter(Job.job_type == "classify_quality").all()
+        assert len(jobs) == 1
+        assert jobs[0].idempotency_key == f"classify:{design_id}"
+
+
 def test_process_job_phash_optional(session_factory, tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
     pid = _mk_prompt(session_factory)
     sess = _FakeSession(tmp_path)

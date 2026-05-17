@@ -32,6 +32,7 @@ from pod.db.engine import session_scope
 from pod.db.models import Design, Prompt
 from pod.logging import configure_logging, get_logger
 from pod.notify.ntfy import notify
+from pod.queue.enqueue import enqueue_classify
 from pod.queue.orchestrator import (
     claim_next,
     complete,
@@ -142,6 +143,17 @@ def _process_job(
                 image_hash=image_hash,
                 status="pending_review",
             )
+        )
+
+    # Enqueue downstream quality classification AFTER the Design row commits so
+    # the classifier can see it. Best-effort: the row is durably saved, and the
+    # operator can manually re-enqueue via `pod queue` if this side-effect drops.
+    try:
+        enqueue_classify(design_id)
+    except Exception as e:  # noqa: BLE001 — see rationale above
+        _log.warning(
+            "worker.generation.enqueue_classify_failed",
+            design_id=design_id, error=str(e),
         )
 
     _log.info(

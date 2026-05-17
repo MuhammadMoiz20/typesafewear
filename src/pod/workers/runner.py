@@ -24,6 +24,7 @@ from typing import Any
 
 from pod.config import settings
 from pod.logging import configure_logging, get_logger
+from pod.workers.classifier_worker import run_classifier_worker
 from pod.workers.gem_worker import run_worker
 from pod.workers.generation_worker import run_generation_worker
 
@@ -99,10 +100,24 @@ def _chatgpt_entry(account: str) -> None:
         sys.exit(1)
 
 
+def _classifier_entry(account: str) -> None:
+    # `account` is the worker_id placeholder ("classifier-1") — the classifier
+    # has no per-account browser state, but WorkerSpec is account-shaped.
+    configure_logging()
+    try:
+        run_classifier_worker(worker_id=account)
+    except KeyboardInterrupt:
+        pass
+    except Exception as e:  # noqa: BLE001
+        _log.error("worker.crash", kind="classifier", account=account, error=str(e))
+        sys.exit(1)
+
+
 _KIND_TARGETS: dict[str, Callable[[str], None]] = {
     "gem": _gem_entry,
     "nano_banana": _nano_banana_entry,
     "chatgpt_image_2": _chatgpt_entry,
+    "classifier": _classifier_entry,
 }
 
 
@@ -119,6 +134,10 @@ def build_specs_from_settings() -> list[WorkerSpec]:
         specs.append(
             WorkerSpec(kind="chatgpt_image_2", account=account, target=_chatgpt_entry)
         )
+    # One classifier per pool — solo-operator volume doesn't justify multiple.
+    specs.append(
+        WorkerSpec(kind="classifier", account="classifier-1", target=_classifier_entry)
+    )
     return specs
 
 

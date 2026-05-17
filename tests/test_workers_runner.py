@@ -22,11 +22,12 @@ def patched_accounts(monkeypatch: pytest.MonkeyPatch) -> None:
 
 def test_build_specs_counts_and_kinds(patched_accounts: None) -> None:
     specs = runner.build_specs_from_settings()
-    assert len(specs) == 5
+    assert len(specs) == 6
     kinds = [s.kind for s in specs]
     assert kinds.count("gem") == 2
     assert kinds.count("nano_banana") == 1
     assert kinds.count("chatgpt_image_2") == 2
+    assert kinds.count("classifier") == 1
 
 
 def test_build_specs_targets_resolve(patched_accounts: None) -> None:
@@ -35,6 +36,7 @@ def test_build_specs_targets_resolve(patched_accounts: None) -> None:
     assert by_kind["gem"] is runner._gem_entry
     assert by_kind["nano_banana"] is runner._nano_banana_entry
     assert by_kind["chatgpt_image_2"] is runner._chatgpt_entry
+    assert by_kind["classifier"] is runner._classifier_entry
 
 
 def test_build_specs_preserves_account_names(patched_accounts: None) -> None:
