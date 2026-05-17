@@ -12,9 +12,9 @@ from dataclasses import dataclass
 from sqlalchemy import func, select
 
 from pod.db.engine import session_scope
-from pod.db.models import Prompt, ScrapedProduct, Theme, ThemeAssignment
+from pod.db.models import Design, Prompt, ScrapedProduct, Theme, ThemeAssignment
 from pod.logging import get_logger
-from pod.queue.job import key_gem_extract
+from pod.queue.job import JobType, key_gem_extract, key_generate
 from pod.queue.orchestrator import enqueue
 
 _log = get_logger(__name__)
@@ -82,6 +82,66 @@ def enqueue_gem_extract() -> EnqueueStats:
             stats.skipped_duplicate += 1
 
     _log.info("queue.enqueue.gem_extract", **stats.__dict__)
+    return stats
+
+
+GENERATION_MODELS: tuple[str, ...] = ("nano_banana", "chatgpt_image_2")
+
+_MODEL_TO_JOB_TYPE: dict[str, JobType] = {
+    "nano_banana": "generate_nano_banana",
+    "chatgpt_image_2": "generate_chatgpt",
+}
+
+
+def enqueue_generate(model: str | None = None) -> EnqueueStats:
+    """Enqueue generate_* jobs for every approved Prompt that doesn't already
+    have a Design row for the model.
+
+    If `model` is None, enqueues for all GENERATION_MODELS. Raises
+    ValueError when `model` is provided but not in GENERATION_MODELS.
+    """
+    if model is not None and model not in GENERATION_MODELS:
+        raise ValueError(f"unknown model: {model!r}")
+
+    models = (model,) if model is not None else GENERATION_MODELS
+    stats = EnqueueStats(0, 0, 0, 0)
+
+    # Pass 1: collect approved prompts and existing-design models per prompt.
+    with session_scope() as session:
+        approved_prompts = list(
+            session.execute(
+                select(Prompt.id).where(Prompt.status == "approved")
+            ).scalars()
+        )
+        existing_pairs: set[tuple[str, str]] = set()
+        if approved_prompts:
+            existing_pairs = {
+                (pid, m)
+                for pid, m in session.execute(
+                    select(Design.prompt_id, Design.model).where(
+                        Design.prompt_id.in_(approved_prompts)
+                    )
+                ).all()
+            }
+
+    # Pass 2: enqueue. The orchestrator opens its own session per call, which
+    # keeps the UNIQUE-constraint dedup honest across concurrent invocations.
+    for prompt_id in approved_prompts:
+        for m in models:
+            stats.candidates += 1
+            if (prompt_id, m) in existing_pairs:
+                stats.skipped_already_done += 1
+                continue
+            payload = json.dumps({"prompt_id": prompt_id, "model": m})
+            new_id = enqueue(
+                _MODEL_TO_JOB_TYPE[m], payload, key_generate(prompt_id, m)
+            )
+            if new_id:
+                stats.enqueued += 1
+            else:
+                stats.skipped_duplicate += 1
+
+    _log.info("queue.enqueue.generate", models=list(models), **stats.__dict__)
     return stats
 
 
