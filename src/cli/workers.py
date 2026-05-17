@@ -5,6 +5,7 @@ from __future__ import annotations
 import typer
 
 from pod.workers.classifier_worker import run_classifier_worker
+from pod.workers.drive_worker import run_drive_worker
 from pod.workers.runner import build_specs_from_settings, run_pool
 
 app = typer.Typer(help="Run worker processes.", no_args_is_help=True)
@@ -37,3 +38,9 @@ def cmd_classifier() -> None:
     solo-operator volume. Ctrl-C exits cleanly.
     """
     run_classifier_worker()
+
+
+@app.command("drive")
+def cmd_drive() -> None:
+    """Run the Drive-upload worker in the foreground (single process)."""
+    run_drive_worker()
